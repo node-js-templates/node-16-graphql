@@ -21,11 +21,10 @@ const updateDbWithRealestates = async (data) => {
     realestate.owner = richUser._id;
   });
   await Realestate.create(data.realestates);
-  const richUsersRealestatesIds = await Realestate.find(
-    { owner: richUser._id },
-    { projection: { _id: 1 } }
+  const richUsersRealestates = await Realestate.find({ owner: richUser._id });
+  richUser.ownedRealestates = richUsersRealestates.map(
+    (realestate) => realestate._id
   );
-  richUser.ownedRealestates.push(...richUsersRealestatesIds);
   await richUser.save();
 };
 
@@ -45,15 +44,15 @@ const updateDbWithBookings = async (data) => {
   const realestateDowntown = await getRealestateByTitle(
     'Cozy Studio in Downtown'
   );
-  data.bookings[0].realestate = realestateDowntown;
+  data.bookings[0].realestate = realestateDowntown._id;
   const realestateLuxuriousHouse = await getRealestateByTitle(
     'Luxurious 3-Bedroom House'
   );
-  data.bookings[1].realestate = realestateLuxuriousHouse;
+  data.bookings[1].realestate = realestateLuxuriousHouse._id;
   const realestateBungalow = await getRealestateByTitle(
     'Charming Bungalow with Garden'
   );
-  data.bookings[2].realestate = realestateBungalow;
+  data.bookings[2].realestate = realestateBungalow._id;
 
   await Booking.create(data.bookings);
 };
@@ -62,13 +61,9 @@ const imporDefaultData = async () => {
   const data = JSON.parse(
     fs.readFileSync(`${__dirname}/test-data.json`, 'utf-8')
   );
-  try {
-    await User.create(data.users);
-    await updateDbWithRealestates(data);
-    await updateDbWithBookings(data);
-  } catch (err) {
-    console.log(err);
-  }
+  await User.create(data.users);
+  await updateDbWithRealestates(data);
+  await updateDbWithBookings(data);
 };
 
 const getBookingById = async (id) => await Booking.findById(id).lean();
@@ -90,8 +85,14 @@ const connect = async () => {
 };
 
 const closeDatabase = async () => {
-  await mongod.stop();
-  await mongoose.connection.close();
+  if (mongod) {
+    await mongod.stop();
+    mongod = undefined;
+  }
+
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.connection.close();
+  }
 };
 
 const clearDatabase = async () => {

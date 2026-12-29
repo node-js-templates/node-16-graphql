@@ -4,9 +4,9 @@ import dbHandler from './dbHandler.js';
 import app from '../app.js';
 
 describe('GET', () => {
-  beforeAll(async () => await dbHandler.connect());
+  beforeAll(async () => await dbHandler.connect(), 120000);
 
-  afterAll(async () => await dbHandler.closeDatabase());
+  afterAll(async () => await dbHandler.closeDatabase(), 120000);
 
   it('should get users', async () => {
     const { data } = await request

@@ -5,6 +5,7 @@ import schema from './schema/index.js';
 
 const app = express();
 
-// your code here
+// Implement the schema in schema/index.js. The handler is already mounted at /graphql.
+app.all('/graphql', createHandler({ schema }));
 
 export default app;

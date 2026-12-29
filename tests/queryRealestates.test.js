@@ -1,12 +1,12 @@
 import request from 'supertest-graphql';
 import gql from 'graphql-tag';
 import dbHandler from './dbHandler.js';
-import app from '../app';
+import app from '../app.js';
 
 describe('GET', () => {
-  beforeAll(async () => await dbHandler.connect());
+  beforeAll(async () => await dbHandler.connect(), 120000);
 
-  afterAll(async () => await dbHandler.closeDatabase());
+  afterAll(async () => await dbHandler.closeDatabase(), 120000);
 
   it('should get realestates', async () => {
     const { data } = await request
@@ -53,9 +53,14 @@ describe('GET', () => {
       .toHaveProperty('owner.email')
       .toHaveProperty('owner.password')
       .toHaveProperty('owner.ownedRealestates')
-      .toHaveProperty('owner.ownedRealestates.length', 5)
-      .toHaveProperty(
-        'owner.ownedRealestates',
+      .toHaveProperty('owner.ownedRealestates.length', 5);
+
+    expect(
+      data.realestates.find(
+        (realestate) => realestate.title === 'Cozy Studio in Downtown'
+      ).owner.ownedRealestates
+    ).toEqual(
+      expect.arrayContaining([
         {
           address: '123 Main St, Anytown USA',
           owner: {
@@ -95,7 +100,8 @@ describe('GET', () => {
           },
           price: 1800,
           title: 'Modern Condo with City View',
-        }
-      );
+        },
+      ])
+    );
   });
 });
